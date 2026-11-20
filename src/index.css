@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@import "@heroui/styles"; 
+
+@theme {
+  --font-sans: "Inter", sans-serif;
+  --font-heading: "DM Sans", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
