@@ -1,10 +1,11 @@
-import Navbar from "../component/Navbar";
-import Footer from "../component/Footer";
+import { registerUser } from "../service/api";
 import { Icon } from "@iconify/react";
 import { InputGroup, Label, TextField, Button } from "@heroui/react";
-import { Mail, Eye, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+
 
 const slides = [
   {
@@ -33,6 +34,51 @@ function SignUp() {
     return () => clearInterval(interval);
   }, []);
 
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  setErrorMessage("");
+  if (!email.trim() || !password.trim()) {
+    return setErrorMessage("Please fill in all fields.");
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(email)) {
+    return setErrorMessage("Please enter a valid email address.");
+  }
+
+  if (password.length < 8) {
+    return setErrorMessage("Password must be at least 8 characters.");
+  }
+
+
+  try {
+    setLoading(true);
+    const response = await registerUser({ email, password });
+
+    console.log(response.data);
+
+    navigate("/");
+
+  } catch (error) {
+    console.error("Error registering user:", error);
+
+    setErrorMessage(
+      error.response?.data?.message || "Registration failed. Please try again."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
   return (
     <section className="mx-auto min-h-screen w-full p-3 sm:p-5 lg:p-8">
       <div className="relative mx-auto grid min-h-[600px] w-full max-w-[1150px] gap-5 overflow-hidden rounded-2xl p-3 sm:rounded-3xl sm:p-5 lg:min-h-[700px] lg:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] lg:gap-8 lg:rounded-[32px] lg:p-8">
@@ -54,8 +100,8 @@ function SignUp() {
               />
             </Link>
 
-            <Link to="/"
-             
+            <Link
+              to="/"
               className="lg:hidden block justify-start flex items-center gap-2 rounded-lg py-2 text-right font-sans text-xs font-medium text-white transition-opacity hover:opacity-80 sm:text-sm"
             >
               <ArrowLeft className="size-4 shrink-0" />
@@ -94,7 +140,11 @@ function SignUp() {
 
         <div className="relative z-10 flex w-full items-center justify-center py-2 sm:py-4 lg:py-0">
           <div className="mx-auto flex w-full max-w-[460px] flex-col items-center justify-center rounded-2xl border border-default-200 bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-7 md:p-8">
-            <form className="flex w-full flex-col gap-5">
+            <form
+              noValidate
+              onSubmit={handleSubmit}
+              className="flex w-full flex-col gap-5"
+            >
               <div className="space-y-2">
                 <h1 className="font-heading text-2xl font-bold leading-tight text-[#1C2420] sm:text-[26px]">
                   Create Your Account
@@ -117,6 +167,10 @@ function SignUp() {
                     className="h-12 rounded-lg border border-[#E4E8E4] focus-within:border-[#07865A] focus-within:ring-0"
                   >
                     <InputGroup.Input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       className="font-sans focus:outline-none focus-visible:outline-none"
                       placeholder="name@email.com"
                     />
@@ -135,18 +189,40 @@ function SignUp() {
                     <InputGroup.Input
                       className="font-sans focus:outline-none focus-visible:outline-none"
                       placeholder="Enter password"
-                      type="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      className="flex shrink-0 items-center justify-center px-3 text-[#68736C] hover:text-[#1C2420] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#07865A]"
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
                   </InputGroup>
                 </TextField>
               </div>
+              
+                {/* error message */}
+              {errorMessage && (
+                <p role="alert" className="-mt-2 text-sm text-red-600">
+                  {errorMessage}
+                </p>
+              )}
 
+             
               <Button
                 type="submit"
+                isDisabled={loading}
                 className="h-12 w-full justify-center rounded-xl bg-[#07865A] font-sans font-medium text-white transition-colors hover:bg-[#086548]"
               >
-                Sign Up
+                {loading ? "Signing up..." : "Sign Up"}
               </Button>
+
 
               <div className="flex items-center gap-4">
                 <span className="h-px flex-1 bg-[#E4E8E4]" />

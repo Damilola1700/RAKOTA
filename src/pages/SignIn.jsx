@@ -1,8 +1,12 @@
+import { loginUser } from "../service/api";
+import { useNavigate } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { InputGroup, Label, TextField, Button } from "@heroui/react";
-import { Mail, Eye, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+
+
 
 const slides = [
   {
@@ -23,13 +27,56 @@ const slides = [
 function SignIn() {
   const [activeSlide, setActiveSlide] = useState(0);
 
-  useEffect(() => {
+   useEffect(() => {
     const interval = setInterval(() => {
       setActiveSlide((current) => (current + 1) % slides.length);
     }, 4000);
 
     return () => clearInterval(interval);
   }, []);
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
+  const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(false);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMessage("");
+
+    if (!email.trim() || !password.trim()) {
+      return setErrorMessage("Please fill in all fields.");
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+      return setErrorMessage("Please enter a valid email address.");
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await loginUser({ email, password });
+
+      console.log(response.data);
+
+      localStorage.setItem("token", response.data.token);
+
+      navigate("/");
+    } catch (error) {
+      console.error("Login error:", error);
+
+      setErrorMessage(error.response?.data?.message || "Login failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+ 
 
   return (
     <section className="mx-auto min-h-screen w-full p-3 sm:p-5 lg:p-8">
@@ -52,8 +99,8 @@ function SignIn() {
               />
             </Link>
 
-            <Link to="/"
-              
+            <Link
+              to="/"
               className="lg:hidden block justify-start flex items-center gap-2 rounded-lg py-2 text-right font-sans text-xs font-medium text-white transition-opacity hover:opacity-80 sm:text-sm"
             >
               <ArrowLeft className="size-4 shrink-0" />
@@ -61,7 +108,6 @@ function SignIn() {
             </Link>
           </div>
 
-        
           <div className="absolute bottom-8 left-5 right-5 hidden flex-col lg:flex lg:bottom-8 lg:left-6 lg:right-6 xl:left-8 xl:right-8">
             <h2 className="w-full max-w-[560px] font-heading text-3xl font-semibold leading-tight text-white xl:text-4xl">
               {slides[activeSlide].heading}
@@ -92,7 +138,11 @@ function SignIn() {
 
         <div className="relative z-10 flex w-full items-center justify-center py-2 sm:py-4 lg:py-0">
           <div className="mx-auto flex w-full max-w-[460px] flex-col items-center justify-center rounded-2xl border border-default-200 bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-7 md:p-8">
-            <form className="flex w-full flex-col gap-5">
+            <form
+              noValidate
+              onSubmit={handleSubmit}
+              className="flex w-full flex-col gap-5"
+            >
               <div className="space-y-2">
                 <h1 className="font-heading text-2xl font-bold leading-tight text-[#1C2420] sm:text-[26px]">
                   Welcome Back
@@ -115,13 +165,17 @@ function SignIn() {
                     className="h-12 rounded-lg border border-[#E4E8E4] focus-within:border-[#07865A] focus-within:ring-0"
                   >
                     <InputGroup.Input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                       className="font-sans focus:outline-none focus-visible:outline-none"
                       placeholder="name@email.com"
                     />
                   </InputGroup>
                 </TextField>
 
-                <TextField fullWidth name="password">
+                <TextField fullWidth name="password" type="password">
                   <Label className="font-heading text-sm font-bold sm:text-[15px]">
                     Password
                   </Label>
@@ -133,17 +187,37 @@ function SignIn() {
                     <InputGroup.Input
                       className="font-sans focus:outline-none focus-visible:outline-none"
                       placeholder="Enter password"
-                      type="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      className="flex shrink-0 items-center justify-center px-3 text-[#68736C] hover:text-[#1C2420] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#07865A]"
+                    >
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </button>
                   </InputGroup>
                 </TextField>
               </div>
 
+              {errorMessage && (
+                <p role="alert" className="-mt-2 text-sm text-red-600">
+                  {errorMessage}
+                </p>
+              )}
+
               <Button
                 type="submit"
+                isDisabled={loading}
                 className="h-12 w-full justify-center rounded-xl bg-[#07865A] font-sans font-medium text-white transition-colors hover:bg-[#086548]"
               >
-                Sign In
+                {loading ? "Signing in..." : "Sign In"}
+                
               </Button>
 
               <div className="flex items-center gap-4">
